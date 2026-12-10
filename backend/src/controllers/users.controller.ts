@@ -1,6 +1,6 @@
 import { Cookie } from "elysia";
 import { UserService } from "@/services/users.service";
-import { UserAccountUpdate, UserProfile } from "~/types/user";
+import type { UserAccountUpdate } from "~/types/user";
 
 export class UserController {
   static async deleteAccount({
@@ -100,7 +100,7 @@ export class UserController {
 
   static async getUserByUsername(username: string): Promise<Response> {
     try {
-      const user: UserProfile = await UserService.getUserByUsername(username);
+      const user = await UserService.getUserByUsername(username);
 
       const response = {
         success: true,

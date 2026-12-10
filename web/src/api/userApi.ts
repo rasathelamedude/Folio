@@ -1,9 +1,10 @@
 import axios from "./axios";
+import type { ApiResponse } from "~/types/api";
 import {
   type Follower,
   type Following,
   type UserAccountUpdate,
-  type User,
+  type SimpleUser,
 } from "~/types/user";
 
 export async function getUserFollowers(userId: number): Promise<Follower[]> {
@@ -52,8 +53,10 @@ export async function deleteUserAccount(): Promise<boolean> {
   return true;
 }
 
-export async function getUserByUsername(username: string): Promise<User> {
-  const response = await axios.get(`/users?username=${username}`);
+export async function getUserByUsername(username: string) {
+  const response = await axios.get<ApiResponse<{ user: SimpleUser }>>("/users", {
+    params: { username },
+  });
 
   const data = response.data;
 

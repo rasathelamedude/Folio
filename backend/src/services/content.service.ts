@@ -1,5 +1,5 @@
 import { eq, and, sql, desc, count, ne } from "drizzle-orm";
-import { db } from "@/database/db";
+import { db, getPostgresError } from "@/database/db";
 import {
   posts,
   comments,
@@ -20,7 +20,7 @@ import {
 } from "~/types/books";
 import { Like } from "~/types/likes";
 import { Follow } from "~/types/follows";
-import { User } from "~/types/user";
+import type { SimpleUser } from "~/types/user";
 
 export class ContentService {
   private static async getLocalBook(
@@ -262,15 +262,15 @@ export class ContentService {
 
       return newLike[0] as Like;
     } catch (error: any) {
-      // Handle duplicate like (unique constraint violation)
-      if (error?.code === "23505") {
+      const postgresError = getPostgresError(error);
+      if (postgresError?.code === "23505") {
         throw new Error("ALREADY_LIKED");
       }
-      if (error?.code === "23503") {
-        if (error?.message?.includes("likes_postId_fkey")) {
+      if (postgresError?.code === "23503") {
+        if (postgresError.constraint === "likes_post_id_posts_id_fk") {
           throw new Error("POST_NOT_FOUND");
         }
-        if (error?.message?.includes("likes_commentId_fkey")) {
+        if (postgresError.constraint === "likes_comment_id_comments_id_fk") {
           throw new Error("COMMENT_NOT_FOUND");
         }
       }
@@ -505,7 +505,7 @@ export class ContentService {
 
       return newFollow[0] as Follow;
     } catch (error: any) {
-      if (error?.code === "23505") {
+      if (getPostgresError(error)?.code === "23505") {
         throw new Error("ALREADY_FOLLOWING");
       }
 
@@ -773,7 +773,9 @@ export class ContentService {
     }
   }
 
-  static async getSuggestedUsers(userId: number | undefined): Promise<User[]> {
+  static async getSuggestedUsers(
+    userId: number | undefined,
+  ): Promise<SimpleUser[]> {
     try {
       const count = await db.$count(users);
       const offset = Math.floor(Math.random() * Math.max(count - 3, 0));
@@ -781,7 +783,12 @@ export class ContentService {
         userId !== undefined ? ne(users.id, userId) : undefined;
 
       const suggestedUsers = await db
-        .select()
+        .select({
+          id: users.id,
+          name: users.name,
+          username: users.username,
+          profilePicture: users.profilePicture,
+        })
         .from(users)
         .where(whereCondition)
         .limit(3)

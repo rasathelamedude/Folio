@@ -2,9 +2,7 @@
 
 > _Read. Reflect. Share._
 
-Folio is a social platform for book readers — a space to share insights, quotes, and real-life implementations from the books you read. Think LinkedIn for intellectual growth: less formal, more human, and built around the idea that what you read shapes who you become.
-
----
+Folio is a social web platform for book readers. It’s a space to reflect on what you read, share insights and quotes, and talk about how you put ideas from books into practice. Think LinkedIn for intellectual growth, with a less formal, more human tone and the idea that what you read shapes who you become.
 
 ## What It Is
 
@@ -12,84 +10,82 @@ Most social media rewards reaction. Folio rewards reflection.
 
 Post about a book you finished. Share a quote that stopped you mid-page. Tell people how you implemented an idea from a chapter into your daily life. Follow readers whose taste you trust. Build a library that says something about you.
 
----
-
 ## Tech Stack
 
-| Layer    | Technology          | Why                                             |
-| -------- | ------------------- | ----------------------------------------------- |
-| Mobile   | React Native + Expo | Cross-platform MVP, familiar React model        |
-| Backend  | Bun + ElysiaJS      | Fast runtime, native TypeScript, built for Bun  |
-| Database | PostgreSQL          | Relational data with complex join relationships |
-| ORM      | Drizzle             | Lightweight, fully type-safe, no heavy binaries |
-| Auth     | JWT + Google OAuth  | Stateless auth suited for mobile clients        |
-
----
+| Layer          | Technology              |
+| -------------- | ----------------------- |
+| Frontend       | Web app in `web/`       |
+| Backend        | Bun + ElysiaJS REST API |
+| Database       | PostgreSQL              |
+| ORM            | Drizzle                 |
+| Auth           | JWT + Google OAuth      |
+| Book lookup    | Google Books API        |
+| Local services | Docker Compose          |
 
 ## Project Structure
 
-```
+```text
 folio/
-├── frontend/         # React Native + Expo mobile app
-└── backend/          # Bun + Elysia REST API
-    ├── drizzle/      # Auto-generated migration files
+├── web/                  # Web frontend
+├── types/                # TypeScript types shared by web and backend
+└── backend/              # Bun + ElysiaJS REST API
+    ├── drizzle/          # Database migrations
     ├── src/
     │   ├── routes/       # Endpoint definitions
     │   ├── controllers/  # Request handlers
     │   ├── services/     # Business logic
-    │   ├── database/     # Drizzle client + schema
-    │   ├── middleware/   # Auth + error handling
-    │   ├── types/        # Shared TypeScript types
-    │   └── lib/          # Third-party integrations (Google Books, OAuth)
+    │   ├── database/     # Drizzle client and schema
+    │   ├── middleware/   # Auth and error handling
+    │   └── lib/          # Google Books and Google OAuth integrations
+    ├── tests/            # Endpoint test scripts
+    ├── docker-compose*   # Local API and PostgreSQL services
     ├── drizzle.config.ts
-    └── .env
+    └── .env.example     # Backend environment variable template
 ```
-
----
 
 ## Getting Started
 
-### Prerequisites
-
-- [Bun](https://bun.sh/) >= 1.0
-- [Node.js](https://nodejs.org/) >= 18 (for Expo)
-- PostgreSQL database
-
 ### Backend
+
+Install Docker with Docker Compose. From the repository root, prepare the backend environment:
 
 ```bash
 cd backend
-bun install
-cp .env.example .env   # fill in your environment variables
-bun run db:migrate     # run database migrations
-bun run dev            # start the development server
+cp .env.example .env
 ```
 
-### Frontend
+Fill in `backend/.env` using the environment template and Compose configuration. Then, from `backend/`, start the API and PostgreSQL:
 
 ```bash
-cd frontend
-npx expo install
-npx expo start
+docker compose up -d
+docker compose ps
 ```
 
----
+Use the API port published by Compose. Check the Compose configuration for migration startup behavior. If migrations are a separate step, run the backend’s `bun run db:migrate` command in the configured environment before testing endpoints. For a backend running in Docker, use the PostgreSQL service name from the Compose file as the database host.
 
-## Environment Variables
+### Web
 
-```env
-DATABASE_URL=postgresql://user:password@localhost:5432/folio
-JWT_SECRET=your_jwt_secret
-JWT_REFRESH_SECRET=your_refresh_secret
-GOOGLE_CLIENT_ID=your_google_client_id
-GOOGLE_CLIENT_SECRET=your_google_client_secret
-GOOGLE_BOOKS_API_KEY=your_google_books_api_key
-```
+From the repository root, open `web/`. Use its package manifest and lockfile to install dependencies and identify the development command. Configure the frontend to use the API URL and host port published by Compose.
 
----
+### Endpoint Tests
+
+Endpoint test scripts live in `backend/tests/`. Run them against the local API once the backend and database are ready. Use disposable test data in the local database.
+
+## Backend Environment Variables
+
+Use `backend/.env.example` as the template for `backend/.env`.
+
+| Variable               | Purpose                                                          |
+| ---------------------- | ---------------------------------------------------------------- |
+| `DATABASE_URL`         | PostgreSQL connection URL for the environment where the API runs |
+| `JWT_SECRET`           | Access token signing secret                                      |
+| `JWT_REFRESH_SECRET`   | Refresh token signing secret                                     |
+| `GOOGLE_CLIENT_ID`     | Google OAuth client ID                                           |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret                                       |
+| `GOOGLE_BOOKS_API_KEY` | API key for Google Books lookups                                 |
+
+Keep backend secrets in the backend environment.
 
 ## Status
 
-🚧 Active development — MVP in progress.
-
-
+Active development. The web MVP is in progress.

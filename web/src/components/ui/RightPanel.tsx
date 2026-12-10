@@ -7,7 +7,6 @@ import UserCard from "./UserCard";
 import { useQuery } from "@tanstack/react-query";
 import { getTrendingBooks, getSuggestedUsers } from "../../api/contentApi";
 import type { TrendingBook } from "~/types/books";
-import type { User } from "~/types/user";
 
 const RightPanel = () => {
   const { data: bookData } = useQuery({
@@ -120,7 +119,7 @@ const RightPanel = () => {
 
         {userData !== undefined ? (
           <div className="flex flex-col gap-4 px-1">
-            {userData.suggestedUsers?.map((suggestedUser: User) => {
+            {userData.suggestedUsers?.map((suggestedUser) => {
               const avatar = suggestedUser.name.split(" ").map((n) => n[0])[0];
               return <UserCard avatar={avatar} name={suggestedUser.name} />;
             })}

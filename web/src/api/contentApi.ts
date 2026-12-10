@@ -10,6 +10,7 @@ import type {
   ReadListBook,
 } from "~/types/books";
 import type { ApiResponse } from "~/types/api";
+import type { SimpleUser } from "~/types/user";
 
 export async function getFeed(cursor?: string): Promise<{
   posts: FeedPost[];
@@ -206,7 +207,9 @@ export async function getTrendingBooks() {
 }
 
 export async function getSuggestedUsers() {
-  const response = await axios.get("/content/users/suggestions");
+  const response = await axios.get<ApiResponse<{ suggestedUsers: SimpleUser[] }>>(
+    "/content/users/suggestions",
+  );
 
   const data = response.data;
 

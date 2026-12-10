@@ -1,5 +1,5 @@
 import { users } from "@/database/schema";
-import { db } from "@/database/db";
+import { db, getPostgresError } from "@/database/db";
 import { eq } from "drizzle-orm";
 import { User, UserInsert, UserProfile, UserOAuthSignup } from "~/types/user";
 
@@ -22,10 +22,9 @@ export class AuthService {
 
       return inserted[0] as User;
     } catch (error: any) {
-      // Handle Postgres unique constraint fallback
-      if (error?.code === "23505") {
-        const constraint =
-          (error.constraint as string) || (error.message as string);
+      const postgresError = getPostgresError(error);
+      if (postgresError?.code === "23505") {
+        const { constraint } = postgresError;
         if (constraint?.includes("username")) {
           throw new Error("USERNAME_IN_USE");
         }

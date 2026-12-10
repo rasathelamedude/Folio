@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
-import { db } from "@/database/db";
+import { db, getPostgresError } from "@/database/db";
 import { users, follows } from "@/database/schema";
 import {
   UserAccountUpdate,
   User,
-  UserProfile,
+  SimpleUser,
   Follower,
   Following,
 } from "~/types/user";
@@ -72,9 +72,9 @@ export class UserService {
 
       return updatedUsers[0] as User;
     } catch (error: any) {
-      if (error?.code === "23505") {
-        const constraint =
-          (error.constraint as string) || (error.message as string);
+      const postgresError = getPostgresError(error);
+      if (postgresError?.code === "23505") {
+        const { constraint } = postgresError;
         if (constraint?.includes("username")) {
           throw new Error("USERNAME_IN_USE");
         }
@@ -88,14 +88,13 @@ export class UserService {
     }
   }
 
-  static async getUserByUsername(username: string): Promise<UserProfile> {
+  static async getUserByUsername(username: string): Promise<SimpleUser> {
     try {
       const user = await db
         .select({
           id: users.id,
           name: users.name,
           username: users.username,
-          email: users.email,
           profilePicture: users.profilePicture,
         })
         .from(users)
@@ -106,7 +105,7 @@ export class UserService {
         throw new Error("USER_NOT_FOUND");
       }
 
-      return user[0] as UserProfile;
+      return user[0];
     } catch (error: any) {
       console.error("Get user by username error: ", error?.message ?? error);
       throw error;
